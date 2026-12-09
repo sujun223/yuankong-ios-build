@@ -1,0 +1,66 @@
+# GitHub Actions：在苹果官方 macOS 机器上编译，产出未签名 .ipa
+#
+# 前提：仓库根目录里直接是 project.yml 和 Sources/（也就是把「远控iOS主控端工程.zip」解压后的内容推到仓库）
+# 用法：
+#   1. 注册 GitHub，新建一个私有仓库
+#   2. 把工程文件推到仓库根目录
+#   3. 本文件应在 .github/workflows/build-ipa.yml（工程里已带好）
+#   4. 仓库页面 → Actions → build-ios-ipa → Run workflow
+#   5. 跑完在页面最下方 Artifacts 里下载 RemoteCtrl-unsigned-ipa
+#   6. 用爱思助手 / Sideloadly / 签名服务给这个 ipa 签名后装到 iPhone
+#
+# 说明：未签名 ipa 不能直接装，必须用你自己的 Apple ID 签一次名（免费账号 7 天有效）。
+
+name: build-ios-ipa
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 选择 Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: |
+          xcodegen generate
+          ls -la
+
+      - name: 编译（关闭签名）
+        run: |
+          xcodebuild \
+            -project RemoteCtrl.xcodeproj \
+            -target RemoteCtrl \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: 打包成 ipa
+        run: |
+          APP=$(find build -name "RemoteCtrl.app" -type d | head -1)
+          echo "找到 app: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qr RemoteCtrl-unsigned.ipa Payload
+          ls -lh RemoteCtrl-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RemoteCtrl-unsigned-ipa
+          path: RemoteCtrl-unsigned.ipa
+          retention-days: 30
