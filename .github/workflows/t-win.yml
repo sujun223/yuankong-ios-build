@@ -1,7 +1,0 @@
-name: t-win
-on: workflow_dispatch
-jobs:
-  b:
-    runs-on: windows-latest
-    steps:
-      - run: cmd /c ver
