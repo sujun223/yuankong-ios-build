@@ -1,7 +1,0 @@
-name: t-maclatest
-on: workflow_dispatch
-jobs:
-  b:
-    runs-on: macos-latest
-    steps:
-      - run: sw_vers
