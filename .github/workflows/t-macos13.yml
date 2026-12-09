@@ -1,0 +1,7 @@
+name: t-macos13
+on: workflow_dispatch
+jobs:
+  b:
+    runs-on: macos-13
+    steps:
+      - run: sw_vers
